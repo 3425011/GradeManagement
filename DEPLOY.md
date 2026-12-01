@@ -1,0 +1,139 @@
+# 部署手册 DEPLOY.md
+
+班级学生成绩管理系统（grade-management）——从零开始的可复现部署说明。
+本文档假设读者**没有参与本项目开发**，只需按顺序执行命令即可完成部署并验证。
+
+---
+
+## 1. 环境前提
+
+| 组件 | 版本要求 | 本文验证版本 | 说明 |
+| --- | --- | --- | --- |
+| JDK | 17 及以上 | JDK 21.0.10 | 项目编译目标为 Java 11，但依赖的 Servlet 6.0 API 运行在 Tomcat 11 上，需 JDK 17+ |
+| Maven | 3.8+ | 3.9.15 | 执行构建打包 |
+| Tomcat | **10.1 / 11** | 11.0.21 | **不能用 Tomcat 9**，原因见第 7 节第 1 条 |
+| MySQL | 8.0 | 8.0.46 | 存储用户、科目、成绩、操作日志 |
+
+> 本项目的 Servlet/JSP 依赖使用 `jakarta.servlet.*`（Servlet 6.0）与 JSTL 3.0（`jakarta.tags.*` 标签库），
+> 因此**必须**部署在 Tomcat 10.1+ / 11 上；放入 Tomcat 9 会因 `NoClassDefFoundError: jakarta/servlet/http/HttpServlet` 启动失败。
+
+环境变量（Windows 示例）：
+
+```bat
+set JAVA_HOME=D:\JAVA21
+set CATALINA_HOME=D:\apache-tomcat-11.0.21\apache-tomcat-11.0.21
+set PATH=%JAVA_HOME%\bin;%CATALINA_HOME%\bin;%PATH%
+```
+
+## 2. 获取源码
+
+```bash
+git clone https://github.com/3425011/GradeManagement.git
+cd GradeManagement
+```
+
+## 3. 初始化数据库
+
+```bash
+# 方式一：命令行（Windows 需写全 mysql.exe 路径）
+"C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" -uroot -p < sql/init.sql
+
+# 方式二：Navicat / MySQL Workbench 打开 sql/init.sql 全选执行
+```
+
+脚本会创建数据库 `grade_management`（utf8mb4），建立 4 张表并写入测试数据：
+7 个账号、3 门科目、45 条成绩、若干操作日志。脚本可重复执行（开头会先 DROP 旧表）。
+
+验证：
+
+```sql
+USE grade_management;
+SELECT COUNT(*) FROM t_user;      -- 期望 7
+SELECT COUNT(*) FROM t_subject;   -- 期望 3
+SELECT COUNT(*) FROM t_grade;     -- 期望 45
+```
+
+## 4. 配置数据库连接
+
+源码中不含真实密码，需要自己创建配置文件：
+
+```bash
+cp src/main/resources/db.properties.example src/main/resources/db.properties
+```
+
+按本机环境修改 `src/main/resources/db.properties`：
+
+```properties
+jdbc.driver=com.mysql.cj.jdbc.Driver
+jdbc.url=jdbc:mysql://localhost:3306/grade_management?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=utf8
+jdbc.username=root
+jdbc.password=你的密码
+```
+
+> `db.properties` 已被 `.gitignore` 排除，修改后不会误提交。
+
+## 5. 构建
+
+```bash
+mvn clean package -DskipTests
+```
+
+成功标志：控制台出现 `BUILD SUCCESS`，产物为 `target/grade-management.war`（约 24 MB，含 POI 与本地静态资源）。
+
+## 6. 部署与启动
+
+```bash
+# 1) 清理旧部署（首次部署可跳过）
+rm -rf %CATALINA_HOME%/webapps/grade-management %CATALINA_HOME%/webapps/grade-management.war
+rm -rf %CATALINA_HOME%/work/Catalina/localhost/grade-management
+
+# 2) 拷贝 WAR（文件名即上下文路径）
+copy target\grade-management.war %CATALINA_HOME%\webapps\
+
+# 3) 前台启动，便于观察日志（Ctrl+C 停止）
+%CATALINA_HOME%\bin\catalina.bat run
+```
+
+启动成功的日志特征：
+
+```
+信息 [main] org.apache.catalina.startup.Catalina.start [9817]毫秒后服务器启动
+```
+
+Linux 下把 `copy` 换成 `cp`、`catalina.bat run` 换成 `bin/catalina.sh run` 即可。
+
+## 7. 访问验证
+
+浏览器打开：
+
+```
+http://localhost:8080/grade-management/
+```
+
+测试账号（密码均为 `123456`）：
+
+| 账号 | 角色 | 可见功能 |
+| --- | --- | --- |
+| T001 | 教师 | 成绩查询/新增/修改/删除、统计分析、操作日志、Excel 导入导出 |
+| 2021001 | 学生 | 仅本人成绩，含不及格提醒，无法访问教师功能 |
+
+验证清单：
+
+1. 教师登录 → 成绩列表出现 45 条记录；
+2. 点「＋ 新增成绩」，选学生、科目，学期填 `2025-2026-2`，分数 `91` → 顶部提示「成绩录入成功」，列表首行出现该记录；
+3. 重复提交同一学生/科目/学期 → 提示「该学生该科目该学期已有成绩，请勿重复录入」（业务规则生效）；
+4. 「统计分析」→ 选科目 + 学期 → 平均分/及格率/优秀率数字与柱状图同时出现；
+5. 「操作日志」→ 能看到刚才的新增记录，操作人为 T001。
+
+## 8. 常见问题
+
+| 现象 | 原因 | 处理 |
+| --- | --- | --- |
+| 启动报 `NoClassDefFoundError: jakarta/servlet/http/HttpServlet` | 用了 Tomcat 9（javax 命名空间） | 换 Tomcat 10.1/11；不要把 `jakarta.*` 改成 `javax.*` |
+| 访问 404 | WAR 未解压或上下文路径不对 | 确认 `webapps/grade-management/` 目录已生成，URL 带 `/grade-management` |
+| 页面无样式、弹窗不能弹出 | 之前引用 jsdelivr CDN，被网络拦截 | 本项目已把 Bootstrap 5.3.3 与 ECharts 5.5.0 放入 `static/vendor/`，若仍无样式请清理浏览器缓存后强刷 |
+| 报 `Access denied for user 'root'@'localhost'` | `db.properties` 密码错误 | 修改配置后重新 `mvn package` 并重新部署（配置打包在 `WEB-INF/classes` 内） |
+| 报 `The server time zone value '?й???' is unrecognized` | 连接串缺少时区参数 | URL 加 `serverTimezone=Asia/Shanghai` |
+| 8080 端口被占用 | 已有 Tomcat/其他服务监听 | `netstat -ano | findstr :8080` 找到 PID 后结束，或改 `conf/server.xml` 的 Connector 端口 |
+| 中文乱码 | 数据库/连接/JSP 编码不一致 | 建库用 utf8mb4，连接串带 `characterEncoding=utf8`，JSP 均为 UTF-8 |
+| 登录后立刻跳回登录页 | Session 失效（浏览器禁用 Cookie） | 允许 Cookie，或确认未开启隐私模式 |
