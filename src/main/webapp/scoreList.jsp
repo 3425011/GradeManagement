@@ -20,7 +20,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>成绩管理 - 班级学生成绩管理系统</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="${pageContext.request.contextPath}/static/vendor/bootstrap.min.css" rel="stylesheet">
     <style>
         body { background-color: #f5f6fa; }
         .card { border: none; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,.06); }
@@ -142,9 +142,12 @@
                                         data-student="${vo.studentName}" data-studentno="${vo.studentNo}"
                                         data-subject="${vo.subjectName}"
                                         data-bs-toggle="modal" data-bs-target="#editModal">编辑</button>
-                                <a href="${pageContext.request.contextPath}/scoreDelete?id=${vo.id}"
-                                   class="btn btn-sm btn-outline-danger"
-                                   onclick="return confirm('确定删除「${vo.studentName} - ${vo.subjectName} - ${vo.score}分」这条成绩吗？');">删除</a>
+                                <form method="post" action="${pageContext.request.contextPath}/scoreDelete"
+                                      class="d-inline"
+                                      onsubmit="return confirm('确定删除「${vo.studentName} - ${vo.subjectName} - ${vo.score}分」这条成绩吗？');">
+                                    <input type="hidden" name="id" value="${vo.id}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">删除</button>
+                                </form>
                             </td>
                         </tr>
                     </c:forEach>
@@ -271,7 +274,7 @@
     </c:forEach>
 </datalist>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="${pageContext.request.contextPath}/static/vendor/bootstrap.bundle.min.js"></script>
 <script>
     // 编辑弹窗回显：点击编辑按钮时，把该行数据填入弹窗
     document.querySelectorAll('.edit-btn').forEach(function (btn) {

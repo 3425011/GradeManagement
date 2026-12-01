@@ -15,7 +15,8 @@ import java.io.IOException;
 
 /**
  * 删除成绩控制器（仅教师可访问）
- * 说明：此处用 GET 处理删除（配合前端 confirm 确认框）；更规范的做法是用 POST 提交删除
+ * 安全约束：删除属于写操作，只接受 POST 提交（配合页面 confirm 二次确认），
+ * GET 访问一律拒绝并提示，避免通过 URL 直接触发删除（CSRF / 被爬虫误删）。
  */
 @WebServlet("/scoreDelete")
 public class ScoreDeleteServlet extends HttpServlet {
@@ -26,6 +27,16 @@ public class ScoreDeleteServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
+        // 写操作不允许通过 GET 触发
+        request.setAttribute("msg", "删除操作必须通过页面按钮提交");
+        response.setStatus(HttpServletResponse.SC_METHOD_NOT_ALLOWED);
+        request.getRequestDispatcher("/error.jsp").forward(request, response);
+    }
+
+    @Override
+    protected void doPost(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        request.setCharacterEncoding("UTF-8");
         User loginUser = (User) request.getSession().getAttribute("loginUser");
         if (loginUser == null) {
             response.sendRedirect(request.getContextPath() + "/login");
