@@ -52,6 +52,8 @@ public class LoginServlet extends HttpServlet {
         if (user != null) {
             // 登录成功：保存登录用户与角色到 Session
             HttpSession session = request.getSession();
+            // 防会话固定攻击：登录成功后换发新的 Session ID，旧 ID 立即失效
+            request.changeSessionId();
             session.setAttribute("loginUser", user);
             session.setAttribute("role", user.getRole());
             logService.addLog(user.getUsername(), "LOGIN", "登录系统");
