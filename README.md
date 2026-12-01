@@ -7,8 +7,8 @@
 
 | 层次 | 技术 |
 | --- | --- |
-| Web 层 | Jakarta Servlet 6.0（`jakarta.servlet.*`）、JSP、JSTL 3.0（`jakarta.tags.*`） |
-| 容器 | Apache Tomcat 11.0.21（**不支持 Tomcat 9**，`javax.*` 与 `jakarta.*` 不兼容） |
+| Web 层 | Java EE Servlet 4.0（`javax.servlet.*`）、JSP、JSTL 1.2（`http://java.sun.com/jsp/jstl/*`） |
+| 容器 | Apache Tomcat 9.0.98（Java EE 8 基线；**不能用 Tomcat 10+**，`jakarta.*` 与 `javax.*` 不兼容） |
 | 持久层 | 原生 JDBC + `PreparedStatement`（DAO 手写映射） |
 | 数据库 | MySQL 8.0（库名 `grade_management`，utf8mb4） |
 | 构建 | Maven 3.9（war 打包，`finalName=grade-management`） |
@@ -51,7 +51,7 @@ cp src/main/resources/db.properties.example src/main/resources/db.properties   #
 # 3. 打包
 mvn clean package -DskipTests
 
-# 4. 部署到 Tomcat 11 并启动
+# 4. 部署到 Tomcat 9 并启动
 copy target\grade-management.war %CATALINA_HOME%\webapps\
 %CATALINA_HOME%\bin\catalina.bat run
 ```
@@ -63,4 +63,4 @@ copy target\grade-management.war %CATALINA_HOME%\webapps\
 ## 说明
 
 - `src/main/resources/db.properties` 含本机数据库密码，已被 `.gitignore` 排除，仓库中只保留 `db.properties.example`。
-- 本项目当前基于 `jakarta.*`（Tomcat 11）实现；若需回到 Java EE 8（`javax.*` + Tomcat 9）基线，需整体替换 Servlet/JSTL 的 import 与标签库 URI。
+- 本项目按课程基线 Java EE 8（`javax.*` + Tomcat 9）实现；同级的 `GradeManagement` 目录是 jakarta（Tomcat 11）版本，两份代码只差 Servlet/JSTL 的 import、taglib URI、pom 依赖与 web.xml 命名空间。

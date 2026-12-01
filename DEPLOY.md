@@ -9,19 +9,19 @@
 
 | 组件 | 版本要求 | 本文验证版本 | 说明 |
 | --- | --- | --- | --- |
-| JDK | 17 及以上 | JDK 21.0.10 | 项目编译目标为 Java 11，但依赖的 Servlet 6.0 API 运行在 Tomcat 11 上，需 JDK 17+ |
+| JDK | 8 及以上 | JDK 21.0.10 | 编译目标为 Java 11；若容器用的 JDK 8，把 pom 里的 release 改成 8 |
 | Maven | 3.8+ | 3.9.15 | 执行构建打包 |
-| Tomcat | **10.1 / 11** | 11.0.21 | **不能用 Tomcat 9**，原因见第 7 节第 1 条 |
+| Tomcat | **9.0.x** | 9.0.98 | 必须是 Tomcat 9（Servlet 4.0 / javax）；**不能用 Tomcat 10+**，原因见第 8 节第 1 条 |
 | MySQL | 8.0 | 8.0.46 | 存储用户、科目、成绩、操作日志 |
 
-> 本项目的 Servlet/JSP 依赖使用 `jakarta.servlet.*`（Servlet 6.0）与 JSTL 3.0（`jakarta.tags.*` 标签库），
-> 因此**必须**部署在 Tomcat 10.1+ / 11 上；放入 Tomcat 9 会因 `NoClassDefFoundError: jakarta/servlet/http/HttpServlet` 启动失败。
+> 本项目的 Servlet/JSP 依赖使用 `javax.servlet.*`（Servlet 4.0）与 JSTL 1.2（`http://java.sun.com/jsp/jstl/core` 标签库），
+> 因此**必须**部署在 Tomcat 9 上；放入 Tomcat 10/11 会因 `NoClassDefFoundError: javax/servlet/http/HttpServlet` 启动失败。
 
 环境变量（Windows 示例）：
 
 ```bat
 set JAVA_HOME=D:\JAVA21
-set CATALINA_HOME=D:\apache-tomcat-11.0.21\apache-tomcat-11.0.21
+set CATALINA_HOME=D:\apache-tomcat-9.0.98\apache-tomcat-9.0.98
 set PATH=%JAVA_HOME%\bin;%CATALINA_HOME%\bin;%PATH%
 ```
 
@@ -129,7 +129,7 @@ http://localhost:8080/grade-management/
 
 | 现象 | 原因 | 处理 |
 | --- | --- | --- |
-| 启动报 `NoClassDefFoundError: jakarta/servlet/http/HttpServlet` | 用了 Tomcat 9（javax 命名空间） | 换 Tomcat 10.1/11；不要把 `jakarta.*` 改成 `javax.*` |
+| 启动报 `NoClassDefFoundError: javax/servlet/http/HttpServlet` | 用了 Tomcat 10/11（jakarta 命名空间） | 换 Tomcat 9；不要把 `javax.*` 改回 `jakarta.*` |
 | 访问 404 | WAR 未解压或上下文路径不对 | 确认 `webapps/grade-management/` 目录已生成，URL 带 `/grade-management` |
 | 页面无样式、弹窗不能弹出 | 之前引用 jsdelivr CDN，被网络拦截 | 本项目已把 Bootstrap 5.3.3 与 ECharts 5.5.0 放入 `static/vendor/`，若仍无样式请清理浏览器缓存后强刷 |
 | 报 `Access denied for user 'root'@'localhost'` | `db.properties` 密码错误 | 修改配置后重新 `mvn package` 并重新部署（配置打包在 `WEB-INF/classes` 内） |
